@@ -1,222 +1,59 @@
-# AGENTS.md — n8n einrichten (Buch + Infrastruktur)
+# AGENTS.md: n8n einrichten
 
-Dieses Dokument ist die **kanonische Quelle der Wahrheit** für jede KI, die in
-diesem Repo arbeitet. Wenn andere Dokumente widersprechen, gilt AGENTS.md.
+Kurs-Repo für „n8n einrichten“: ein Quarto-Buch mit vier Wegen zur eigenen n8n-Instanz und dazu der lauffähige Hetzner-Stack, den die Module `hetzner/` und `betrieb/` beschreiben. Das Repo ist öffentlich. Struktur, Befehle und Stand stehen in `README.md`, Architektur-Entscheidungen und gepinnte Versionen in `PROJECT.md`, die Kapitelreihenfolge in `_quarto.yml`.
 
-Das Repo vereint zwei Welten:
+Widerspricht ein anderes Dokument im Repo dieser Datei, gilt diese Datei.
 
-1. **Das Quarto-Buch** „n8n einrichten" (Stil-Vorbild: `kurse/n8n-grundlagen`).
-2. **Die kursbegleitende Infrastruktur** (lauffähiger Hetzner-Stack), deren
-   Briefing in [PROJECT.md](PROJECT.md) steht.
+## Veröffentlichung
 
----
+- **Buch:** von Hand mit `quarto publish gh-pages`. Ein Push auf `main` ändert die Website nicht.
+- **Stack:** Ein Push auf `main` wirkt sofort. Das Buch verlinkt `cloud-init.yaml` direkt auf `main`, und jeder neu angelegte Server klont das Repo von dort. Auch `anleitungen/streamlit-hetzner-agent.md` rufen fremde Coding-Agenten auf `main` ab.
+- **Folien** gibt es hier nicht. Kommen welche dazu, entsteht zuerst das Kapitel, dann das Deck daraus.
 
-## Repo-Struktur
+## Buchstil
 
-```
-.
-├── _quarto.yml               # Buch-Build-Konfiguration (project: book)
-├── AGENTS.md                 # Dieses Regelwerk
-├── PROJECT.md                # Infra-Briefing (Architektur-Entscheidungen)
-├── README.md                 # Repo-Beschreibung
-├── book-theme.scss           # Hausstil (Schwester-Datei zu n8n-grundlagen)
-├── references.bib            # Bibliografie für Buch-Zitate
-│
-│  # — Buch-Welt (kanonische Quelle) —
-├── index.qmd                 # Willkommen
-├── introduction.qmd          # Bausteine-Glossar + Wege-Orientierung
-├── lokal/                    # Modul: npx, Docker
-├── gehostet/                 # Modul: n8n Cloud, Managed Hosting
-├── hetzner/                  # Modul: Architektur, Server anlegen, Einrichten
-├── betrieb/                  # Modul: Backups, Aktualisieren, Server löschen
-├── souveraenitaet/           # Modul: Datenschutz, EU AI Act
-│
-│  # — Kursbegleitende Infrastruktur (kein Buch-Inhalt) —
-├── cloud-init.yaml           # Hetzner-Provisioning
-├── docker-compose.yml        # n8n + Postgres + Caddy
-├── Caddyfile                 # Reverse Proxy, automatisches TLS
-├── .env.example              # Konfig-Template, kommentiert
-├── scripts/                  # backup.sh, update.sh, restore.sh
-└── docs/                     # Quell-Notizen (architektur, dsgvo, eu-ai-act, …)
-```
+- **Stimme:** Vor dem Schreiben oder Überarbeiten von Kapiteltext den Skill `kurs-stimme` laden (Repo `kirenz/agents-skills`: Satzbau, KI-Marker, Redaktions-Pass). Wo er den Punkten hier widerspricht, gelten diese.
+- **Wir-Form** im sichtbaren Text („Wir rufen die URL im Browser auf“), daneben beschreibende Sätze ohne Anrede („Drei Container reichen für den Start“). Kein du, kein Sie, kein „man“ und keine Bezeichnung der Lernenden („für Einsteiger“, „Teilnehmende“). Nur `anleitungen/streamlit-agent.qmd` ist bisher mit „Sie“ geschrieben.
+- **Gedankenstriche:** weder lang (—) noch halblang (–), stattdessen Nebensätze, Kommas, Klammern oder Punkte. Zahlenbereiche ausschreiben („4 bis 7 €“).
+- **Eine Lektion = ein Kapitel**, 5 bis 15 Minuten Lernzeit, ein H1. Slugs in kebab-case, beschreibend, ohne `modul-01`.
+- **Callouts:** `.callout-tip` für Faustregeln und Analogien (längere mit `collapse="true"`), `.callout-note` für Hintergrund und Querverweise, `.callout-important` für Sicherheit und Fallstricke. Ein Titel ist bei `tip` und `important` Pflicht. Höchstens fünf je Kapitel. Mehr sind erlaubt, wenn jeder weitere einen Fachbegriff, ein Werkzeug oder eine Befehls-Mechanik erklärt.
+- **Analogien** aus dem Berufsalltag (Werkstatt, Büro, Empfang und Archiv, Bibliothek, Labor, Kontrollraum), eine je Begriff. Keine Märchen, Zauberei, Cartoon-Tiere, Superhelden oder Kindergarten-Beispiele.
+- **Kein Vorgriff** auf spätere Kapitel („in Modul X bauen wir …“), auch kein Abschnitt „Wie es weitergeht“. Querverweise beschreiben, was am Ziel steht.
+- **Code:** Auf längere Blöcke folgt ein Callout, der sie erklärt.
+- **Ton** ohne Werbesprache, Superlative und Selbstlob („anschaulich“, „sauber“). Es heißt „das LLM“. Emojis nur als Status in Tabellen.
+- **Diagramme** als Textblock im Kapitel (Vorbild `hetzner/architektur.qmd`).
 
-**Modul-Slug**: kebab-case, beschreibend, kein „modul-XX"-Präfix (Reihenfolge
-steht in `_quarto.yml`). **Lesson-Slug**: kebab-case, beschreibt das Thema.
+## Erklärtiefe
 
-**Folien-Welt**: Aktuell ist nur das Buch aufgesetzt (Entscheidung des Nutzers).
-Das Repo ist mono-repo-tauglich angelegt; eine `slides/`-Welt mit
-`scripts/generate_slides.py` kann später nach dem Vorbild von `n8n-grundlagen`
-ergänzt werden. **Buch-First-Prinzip**: Erst das Buch-Kapitel, dann ein Deck.
+Vorausgesetzt wird nichts, auch kein Umgang mit Terminal, Servern oder Docker. Wichtiger als eine Definition zu jedem Begriff ist, dass der Gedanke verständlich wird.
 
----
+- **Beim ersten Auftreten erklären:** jeden Fachbegriff, jedes Werkzeug und jede Befehls-Mechanik, am besten im Callout neben dem Schritt.
+- **Ein Konzept pro Schritt.** Lieber drei einfache Sätze als einer mit fünf neuen Begriffen, lieber eine Liste mit je einem Gedanken als ein dichter Absatz.
+- **Bild vor Begriff:** erst die Rolle beschreiben (Empfang, Archiv, Türsteher), dann das Fachwort nennen („So etwas nennt man Reverse Proxy“).
+- **Details auslagern:** Ports, Header und Protokoll-Feinheiten entfallen oder stehen in einem eingeklappten Callout „Für Technisch-Interessierte“.
+- **Grundbegriffe einmal ausführlich:** Terminal, Befehl, Platzhalter, Port, IP-Adresse und SSH erklärt `introduction.qmd`. Die Kapitel greifen sie kurz auf und bleiben für sich verständlich.
+- **Befehle:** Platzhalter wie `<server-ip>` als „durch den eigenen Wert ersetzen“ kennzeichnen, mehrzeilige Befehle mit `\` als einen Befehl ausweisen, bei `nano` Speichern und Beenden erklären. Lautet ein Befehl unter Windows anders, bekommt er einen eigenen Reiter (`::: {.panel-tabset group="os"}`).
 
-## Verbindliche Buch-Stilregeln
+## Hands-on-Kapitel
 
-### 1. Sprach-Stil: Wir-Form
+Wird im Kapitel etwas selbst gebaut, gilt diese Reihenfolge der Abschnitte (Vorbild `hetzner/server-anlegen.qmd`):
 
-**In sichtbarem Buch-Text** durchgängig die **Wir-Form** („Wir legen ein
-Volume an…"). Das ist der bewusste Unterschied zum Infra-Code, wo in den
-Kommentaren die indirekte Ansprache gilt.
+1. Einleitung in ein bis zwei Sätzen
+2. `## Zielbild`: Ergebnis und Liste der Stationen
+3. `## Schritt für Schritt selbst bauen` mit `### Schritt 1`, `### Schritt 2` und so weiter
+4. `## Fehler diagnostizieren`: Tabelle mit Symptom, Ursache und nächstem Schritt
+5. `## Kontrollpunkt`: Lernziele, Verb im Infinitiv
 
-| Verwenden | Vermeiden |
-|---|---|
-| „Wir rufen die URL im Browser auf." | „Du rufst…" / „Sie rufen…" |
-| „Wir sichern die `.env` lokal." | „Man sichert…" |
-| „Drei Container reichen für den Start." | (auch okay, beschreibend ohne Anrede) |
+Theorie steht im Callout neben dem passenden Schritt, nicht in einem Abschnitt davor.
 
-### 2. Kein langer Gedankenstrich
+## Stack
 
-In deutschem Fließtext **kein Em-Dash (—) und kein En-Dash (–)**. Stattdessen
-Nebensätze, Kommas, Klammern oder Punkte. Für Zahlenbereiche „4 bis 7 €".
+- **Kapitel mitziehen:** Eine Änderung am Stack ändert auch die Kapitel, die ihn beschreiben.
+- **Versionen** mit konkretem Patch-Tag, nie `latest`. Eine neue Version in `.env.example`, `docker-compose.yml`, `PROJECT.md` und `README.md` zugleich eintragen.
+- **Geheimnisse** nie einchecken. `cloud-init.yaml` erzeugt sie auf dem Server mit `openssl rand`.
+- **Firewalls** lehnen alles ab außer 22, 80 und 443.
+- **Kommentare im Code** ohne Anrede und ohne Wir-Form („Server löschen“). Sie erklären das Warum.
 
-### 3. Callout-Disziplin
+## Prüfen
 
-Drei Typen sind Standard: `.callout-tip` (Hinweise, Faustregeln, Analogien),
-`.callout-note` (Hintergrund, Querverweise), `.callout-important`
-(Pflicht-Aufmerksamkeit, Sicherheit, Fallstricke). Im Normalfall pro Kapitel
-**maximal 4 bis 5 Callouts**. **Ausnahme**: Für die bewusst gewählte
-Einsteiger-Tiefe (Abschnitt 9) ist dieses Limit aufgehoben, solange jeder
-zusätzliche Callout einen echten Fachbegriff, ein Werkzeug oder eine
-Befehls-Mechanik erklärt, die ein absoluter Anfänger nicht kennt. **Title ist
-Pflicht** bei `.callout-tip` und `.callout-important`. Längere Analogien mit
-`collapse="true"` einklappen.
-
-### 4. Analogien aus der Berufsalltagswelt
-
-Werkstatt, Büro, Empfang/Archiv, Bibliothek, Labor, Kontrollraum. **Nicht**
-geeignet: Märchen, Zauberei, Cartoon-Tiere, Superhelden, Kindergarten-Beispiele.
-Eine Analogie pro Begriff genügt.
-
-### 5. Pro Lesson ein Kapitel
-
-**Eine Lesson = ein `.qmd` = später ein Deck.** Pro Kapitel ein H1, mehrere H2,
-optional H3. **Lernzeit 5 bis 15 Minuten.**
-
-### 6. Hands-on-Kapitelstruktur
-
-Kapitel, in denen etwas selbst gebaut wird, folgen dieser Reihenfolge:
-
-1. Kurze Einleitung (1 bis 2 Sätze)
-2. `## Zielbild` (Ergebnis plus Liste der Stationen)
-3. `## Schritt für Schritt selbst bauen` mit `### Schritt 1`, `### Schritt 2`, …
-4. `## Fehler diagnostizieren` (Symptom-Tabelle: Symptom, Ursache, nächster Schritt)
-5. `## Kontrollpunkt` (Lernziele in Verb-Infinitiv-Form)
-
-**Theorie steht in Callouts neben dem jeweiligen Schritt**, nicht in
-Vorab-Theorie-Sektionen. Vorbild: `hetzner/server-anlegen.qmd`.
-
-### 7. Keine Vorgriffe
-
-Keine „in Modul X bauen wir …"-Hinweise und keine `Wie es weitergeht`-Sektion.
-Querverweise sachlich-beschreibend formulieren, nicht als Teaser.
-
-### 8. Disziplin-Verbote
-
-- Direkt-Anrede (du, Sie) im Buch-Text; „man"-Konstruktionen
-- Marketing-Sprache, Superlative, Selbst-Bewertung („anschaulich", „sauber")
-- Lernenden-Anrede („für Einsteiger", „Teilnehmende"); beschreiben, was passiert
-- Lange Code-Blöcke ohne erklärenden Folge-Callout
-- Cartoon-Emojis im Fließtext (Ausnahme: Status-Marker in Tabellen)
-- „das LLM" (Neutrum), nicht „der LLM"
-
-### 9. Einsteiger-Tiefe
-
-Die Zielgruppe sind Personen **ohne Vorerfahrung** mit Terminal, Servern, Docker
-oder Kommandozeile. Jeder Fachbegriff, jedes Werkzeug und jede Befehls-Mechanik,
-die ein absoluter Anfänger nicht kennt, wird beim **ersten Auftreten** erklärt,
-bevorzugt in einem Erklär-Callout direkt neben dem Schritt, ergänzt durch
-Fließtext. Dafür ist das Callout-Limit aus Abschnitt 3 bewusst aufgehoben.
-
-**Verständnis vor Vollständigkeit.** Entscheidend ist nicht, dass jeder Begriff
-irgendwo definiert ist, sondern dass die Lesende den Gedanken versteht.
-Erschlagende Fachbegriff-Ballungen werden aufgelöst, nicht mit Definitionen
-umstellt:
-
-- **Ein Konzept pro Schritt.** Lieber drei einfache Sätze als ein Satz mit fünf
-  neuen Begriffen. Eine Aufzählung mit je einem Gedanken pro Punkt schlägt einen
-  dichten Absatz.
-- **Bild vor Begriff.** Zuerst eine vertraute Vorstellung (Empfang, Archiv,
-  Türsteher), dann erst das Fachwort als Etikett für das schon Verstandene. Nicht
-  „Caddy ist ein Reverse Proxy, der TLS terminiert", sondern erst die Rolle
-  beschreiben, dann: „So etwas nennt man Reverse Proxy."
-- **Details auslagern.** Was zum Verständnis der Rolle nicht nötig ist (konkrete
-  Ports, Header, Protokoll-Feinheiten), fliegt raus oder in einen
-  `collapse="true"`-Callout „Für Technisch-Interessierte".
-
-Leitplanken, damit „ausführlich" nicht „repetitiv" wird:
-
-- **Quer-Begriffe einmal zentral**: Wiederkehrende Grundbegriffe (Terminal,
-  Befehl, Platzhalter, Port, IP-Adresse, SSH) werden einmal ausführlich im
-  Glossar (`introduction.qmd`) erklärt und in den Kapiteln nur kurz aufgegriffen.
-- **Kapitel bleibt selbsterklärend**: Ein kurzer Wiederaufgriff im Kapitel ist
-  erwünscht, denn jede Lesson wird später ein eigenständiges Deck.
-- **Platzhalter markieren**: Spitze Klammern wie `<server-ip>` immer als „durch
-  den eigenen Wert ersetzen" kenntlich machen.
-- **Befehls-Mechanik zeigen**: Mehrzeilige Befehle mit `\` als einen Befehl
-  ausweisen; bei Terminal-Editoren (`nano`) das Speichern und Beenden erklären.
-- **Stil bleibt**: Wir-Form, kein Gedankenstrich, Callout-Titel-Pflicht, **keine**
-  Lernenden-Anrede, keine Vorgriffe gelten unverändert. Zugänglichkeit entsteht
-  durch mehr Erklärung, nicht durch Ansprache der Zielgruppe.
-
----
-
-## Index-Konventionen
-
-- **`index.qmd`**: `Willkommen {.unnumbered}`, 2 bis 3 Absätze, nummerierte
-  Liste der vier Wege, `.callout-note` (Companion-Hinweis), `.callout-tip`
-  (Lernempfehlung).
-- **`introduction.qmd`**: `Einführung {.unnumbered}`, Orientierungstabelle plus
-  Begriffe in je zwei Sätzen.
-- **Modul-`index.qmd`**: `<Titel> {.unnumbered}`, ein Absatz, „Wir werden …".
-
-## Diagramme
-
-Architektur-Diagramme als **gefenste Text-Blöcke** (rendern ohne Toolchain,
-Vorbild: `hetzner/architektur.qmd`). Eine D2-Pipeline nach dem Vorbild von
-`n8n-grundlagen` kann später ergänzt werden; keine gebrochenen Bild-Links
-einchecken.
-
----
-
-## Kursbegleitende Infrastruktur
-
-Der lauffähige Stack ist die technische Grundlage von Modul 3 bis 5. Regeln
-(Details in [PROJECT.md](PROJECT.md)):
-
-- **Versionspinning**: alle Container-Images mit konkretem Patch-Tag, **kein
-  `latest`**. Tags in `.env.example`, `docker-compose.yml` und `PROJECT.md`
-  synchron halten.
-- **Secrets**: nie einchecken (`.env` in `.gitignore`). Cloud-Init generiert sie
-  mit `openssl rand`.
-- **Indirekte Ansprache in Code-Kommentaren** (nicht Wir-Form): „Server löschen"
-  statt „Wir löschen". Das gilt nur für Infra-Dateien, nicht für das Buch.
-- **Default-deny**: Firewalls ablehnend, nur 22/80/443 offen.
-- Bei inhaltlichen Änderungen am Stack die zugehörigen Buch-Kapitel mitziehen.
-
----
-
-## Bauen und Veröffentlichen
-
-```bash
-# Buch lokal rendern
-quarto render                      # Output in _book/
-
-# Auf GitHub Pages veröffentlichen (Branch gh-pages)
-quarto publish gh-pages
-```
-
-Die Live-Version liegt unter <https://kirenz.github.io/n8n-setup/>. GitHub Pages
-bedient den `gh-pages`-Branch. **Vor jedem Publish `quarto render` ohne Errors.**
-Das Buch-Output (`_book/`, `.quarto/`, `_freeze/`) ist in `.gitignore`; die
-Buch-Quellen (`*.qmd`) und die Infra-Dateien liegen auf `main`.
-
----
-
-## Validierung vor Commit
-
-```bash
-quarto render
-```
-
-Errors müssen behoben sein. Zusätzlich prüfen: keine langen Gedankenstriche,
-keine Direkt-Anrede im Buch-Text, Callout-Titel gesetzt, Code-Blöcke erklärt.
+`quarto render` läuft ohne Fehler, Warnungen inhaltlich ansehen.
